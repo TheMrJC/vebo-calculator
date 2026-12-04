@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VEBO calculator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: a quiet working tool for a pitch meeting; no instructions, just the numbers.
+   IDEA: a taxi meter: set the trips, the money runs.
+   PICTURE: a market pie showing VEBO's slice of Hong Kong's taxi trips, beside the sliders.
+   COLOUR and TYPE: the deck's own — ink #0F1B2D, taxi red #D93A2B, paper #F5F1EA; Geist.
+   LAYOUT: sliders left, pie right, full profit and value table below; stacks on phones. */
+:root{color-scheme:light;--bg:#F5F1EA;--panel:#FFFDF9;--ink:#0F1B2D;--body:#4B5668;--muted:#6B7587;--line:#E2DDD3;--rest:#D9DEE6;--hl:#FBE6E1;--red:#D93A2B;--soft:#FF8E7A}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0B1422;--panel:#14213A;--ink:#EEF1F6;--body:#B8C2D3;--muted:#8C97AA;--line:#243251;--rest:#2C3B57;--hl:#3A1D1D}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.strip{display:flex;height:8px}.strip i{flex:20}.strip i:nth-child(1){background:#D93A2B}.strip i:nth-child(2){background:#2E7D57;flex:10}.strip i:nth-child(3){background:#3C7DD9;flex:3}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h2{font-size:22px;line-height:1.2;margin:0 0 12px;letter-spacing:-.01em}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:stretch}
+.card{background:var(--panel);border-radius:20px;padding:22px 26px;box-shadow:0 10px 30px rgba(15,27,45,.07)}
+.ctl{padding:12px 0;border-bottom:1px solid var(--line)}.ctl:last-child{border-bottom:0}
+.ctl .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ctl label{font-weight:600}.ctl .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--red)}
+.ctl .hint{font-size:14px;color:var(--muted)}
+.io{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}.u{font-weight:700;color:var(--red);font-size:18px;white-space:nowrap}
+.num{font:700 22px Geist,system-ui,sans-serif;color:var(--red);width:8.5ch;text-align:right;padding:6px 10px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;margin:2px 0 0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--red) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:8px;border-radius:8px;background:var(--red)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:#fff;border:6px solid var(--red);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:6px solid var(--red)}
+input:focus-visible,summary:focus-visible{outline:3px solid var(--soft);outline-offset:2px}
+details{margin-top:4px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;color:var(--body)}
+.meter{background:#0F1B2D;color:#EEF1F6;border-radius:24px;padding:26px 28px;box-shadow:0 24px 48px rgba(15,27,45,.25)}
+.meter .k{font-size:15px;color:#B8C2D3}
+.meter .big{font-size:clamp(46px,6.5vw,80px);line-height:1;font-weight:700;letter-spacing:-.03em;color:var(--soft);font-variant-numeric:tabular-nums;margin:6px 0 8px;white-space:nowrap}
+.meter .x{font-size:20px;font-weight:600;color:#FFFDF9}.meter .x b{color:var(--soft)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.tile{background:#1B2B45;border-radius:16px;padding:12px 16px}
+.tile .n{font-size:clamp(22px,2.5vw,28px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:#FFFDF9}
+.tile .k{font-size:14px}
+.mk{display:grid;grid-template-columns:150px minmax(0,1fr);gap:22px;align-items:center;margin-top:20px;background:#1B2B45;border-radius:16px;padding:16px 18px}
+.fig{position:relative;width:150px;aspect-ratio:1}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:grid;gap:10px}
+.lg{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:10px;align-items:center;color:#FFFDF9}
+.sw{width:16px;height:16px;border-radius:4px}
+.lg .p{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lg .t{font-size:13px;color:#B8C2D3}
+.be{margin-top:16px;font-size:15px;color:#B8C2D3}.be b{color:#FFFDF9}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;background:var(--panel);border-radius:16px;overflow:hidden}
+td,th{padding:11px 16px;border-bottom:1px solid var(--line);text-align:left}
+td:last-child,th:last-child{text-align:right;white-space:nowrap}
+th{background:var(--ink);color:var(--bg);font-weight:600}
+tr.sum td{font-weight:700}tr.hl td{background:var(--hl);font-weight:700}
+.how{margin-top:28px}.how ol{margin:0;padding-left:2em;color:var(--body);max-width:90ch}.how li{margin:4px 0}.how .txt{color:var(--body);max-width:90ch;margin:0 0 6px}.costs{margin-top:6px}.costs td:nth-child(2),.costs th:nth-child(2){text-align:right;white-space:nowrap}
+.wk{font-variant-numeric:tabular-nums}.wk .pc{color:var(--muted)}.how b{color:var(--ink)}
+.note{font-size:14px;color:var(--muted);margin-top:14px;max-width:80ch}
+#bar{display:none}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}
+#bar{display:flex;position:sticky;top:0;z-index:5;justify-content:space-between;align-items:baseline;gap:10px;padding:10px max(5vw,16px);background:#0F1B2D;color:#EEF1F6;box-shadow:0 6px 18px rgba(15,27,45,.25)}
+#bar .k{font-size:13px;color:#B8C2D3}#bar .s{font-size:22px;font-weight:700;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}#bar .m{font-size:15px;font-weight:600;white-space:nowrap}}
+@media(max-width:600px){.card{padding:16px 18px}.meter{padding:22px 20px}
+.ctl .top{flex-wrap:wrap;row-gap:6px}.ctl label{flex:1 1 9em;font-size:15px;line-height:1.3}.num{font-size:19px;width:7.5ch;min-height:40px}.u{font-size:16px}
+.mk{grid-template-columns:minmax(0,1fr);justify-items:center;gap:14px}.fig{width:120px}.legend{width:100%}.lg{grid-template-columns:16px minmax(0,1fr) auto}
+.tile .n{font-size:21px}table{font-size:14px}td,th{padding:9px 10px}td:last-child,th:last-child{white-space:normal}.costs td:nth-child(2),.costs th:nth-child(2){white-space:normal}}
+@media(max-width:400px){.costs td,.costs th{padding:8px 6px;font-size:13px}#bar .s{font-size:19px}#bar .m{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.fig path{transition:d .25s}}
+</style>
+</head>
+<body>
+<div class="strip" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="bar" aria-hidden="true"><div><div class="k">Investor’s <span id="bk">20%</span> stake</div><div class="s" id="bs">–</div></div><div class="m" id="bm">–</div></div>
+<main class="band">
+<div class="grid">
+<section class="card" aria-label="Inputs">
+<div class="ctl">
+<div class="top"><label for="trips">Trips a day</label><span class="io"><input class="num" id="tripsn" type="number" inputmode="numeric" min="100" max="530000" step="100" aria-label="Trips a day, exact number"></span></div>
+<input type="range" id="trips" min="0" max="1000" step="1" aria-label="Trips a day">
+<div class="hint">Up to all ~530,000 taxi trips a day in Hong Kong</div>
+</div>
+<div id="main"></div>
+<details><summary>Cost and deal assumptions</summary><div id="more"></div></details>
+</section>
+<section class="meter" aria-live="polite" aria-label="Results">
+<div class="k">Investor’s <span id="stk-l">20%</span> stake is worth</div>
+<div class="big" id="stake">–</div>
+<div class="x" id="times">–</div>
+<div class="tiles">
+<div class="tile"><div class="k">Revenue a year</div><div class="n" id="rev">–</div></div>
+<div class="tile"><div class="k">After-tax profit a year</div><div class="n" id="net">–</div></div>
+<div class="tile"><div class="k">Company value</div><div class="n" id="val">–</div></div>
+<div class="tile"><div class="k">Investor’s dividends a year</div><div class="n" id="div">–</div></div>
+</div>
+<div class="mk">
+<div class="fig"><svg id="pie" viewBox="0 0 200 200" role="img" aria-label="VEBO share of Hong Kong taxi trips"></svg></div>
+<div class="legend">
+<div class="k">Share of Hong Kong’s ~530,000 taxi trips a day</div>
+<div class="lg"><span class="sw" style="background:var(--soft)"></span><span>VEBO<div class="t" id="lgc"></div></span><span class="p" id="pc"></span></div>
+<div class="lg"><span class="sw" style="background:#33445F"></span><span>Other taxi trips<div class="t" id="lgo"></div></span><span class="p" id="po"></span></div>
+</div>
+</div>
+<div class="be" id="be"></div>
+</section>
+</div>
+</main>
+<section class="band" style="padding-top:0">
+<table aria-label="Profit and value breakdown"><thead><tr><th>Line</th><th>Per year</th></tr></thead><tbody id="pl"></tbody></table>
+<div class="how">
+<h2>How it is calculated</h2>
+<ol>
+<li><b>Trips a year</b> = trips a day × 365</li>
+<li><b>Revenue</b> = trips a year × average fee per trip (VEBO’s fee only; the meter fare goes to the driver, the way Uber and Grab report revenue)</li>
+<li><b>Fixed costs</b> = fixed costs a month × 12 (founder, engineer, tech base, office, admin; paid whatever the volume)</li>
+<li><b>Running cost per trip</b> = trips a year × cost per trip (maps, cloud, voice AI, SMS)</li>
+<li><b>Growth and operations</b> = revenue × growth share (marketing, driver incentives, support)</li>
+<li><b>Pre-tax profit</b> = revenue − fixed costs − running cost per trip − growth and operations</li>
+<li><b>Profits tax</b> = 16.5% of pre-tax profit; nothing in a loss year</li>
+<li><b>After-tax profit</b> = pre-tax profit − profits tax</li>
+<li><b>Company value</b> = after-tax profit × valuation multiple (zero in a loss year)</li>
+<li><b>Investor’s stake</b> = company value × stake %; shown also as a multiple of the amount invested</li>
+<li><b>Investor’s dividends</b> = after-tax profit × payout % × stake %</li>
+<li><b>Break-even</b> = fixed costs a year ÷ 365 ÷ profit per trip, where profit per trip = fee × (1 − growth share) − cost per trip</li>
+<li><b>Market share</b> = trips a day ÷ ~530,000 Hong Kong taxi trips a day</li>
+</ol>
+<h2 style="margin-top:22px">Worked example with the numbers above</h2>
+<ol class="wk" id="worked"></ol>
+<h2 style="margin-top:22px">Running costs in the plan (use of the HK$1.2M, Dec 2026 – May 2028)</h2>
+<table class="costs" aria-label="Running costs in the plan"><thead><tr><th>Item</th><th style="text-align:right">Per month</th><th style="text-align:right">18 months</th></tr></thead><tbody>
+<tr><td>Founder salary</td><td style="text-align:right">HK$38,000</td><td style="text-align:right">HK$684,000</td></tr>
+<tr><td>Tech and infrastructure</td><td style="text-align:right">HK$6K → 15K</td><td style="text-align:right">HK$216,000</td></tr>
+<tr><td>Per-trip costs</td><td style="text-align:right">~HK$0.7 a trip</td><td style="text-align:right">From fees</td></tr>
+<tr><td>Junior engineer*</td><td style="text-align:right">HK$25,000</td><td style="text-align:right">HKSTP-funded</td></tr>
+<tr><td>Launch PR, driver sign-ups</td><td style="text-align:right">One-off</td><td style="text-align:right">HK$150,000</td></tr>
+<tr><td>Office (until HKSTP Incubation)*</td><td style="text-align:right">HK$5,000</td><td style="text-align:right">HK$30,000</td></tr>
+<tr><td>Admin and accounting</td><td style="text-align:right">~HK$1,700</td><td style="text-align:right">HK$30,000</td></tr>
+<tr><td>Reserve fund</td><td style="text-align:right">Held back</td><td style="text-align:right">HK$90,000</td></tr>
+<tr class="sum"><td>Total</td><td style="text-align:right">~HK$51K–55K</td><td style="text-align:right">HK$1,200,000</td></tr>
+</tbody></table>
+<p class="note">*Office: 6 months, Dec 2026 – May 2027, then HKSTP Incubation’s subsidised space. Engineer: from Jun 2027 if Incubation funding comes through; paid from that funding, not the HK$1.2M. How this feeds the calculator: after launch the monthly fixed costs are founder HK$38,000 + tech HK$15,000 + engineer HK$25,000 + admin ~HK$1,700 ≈ <b>HK$80,000</b>, the default “Fixed costs a month”; the ~HK$0.7 per trip is the default running cost per trip. Forecasts only.</p>
+<h2 style="margin-top:22px">Why the margin rises with volume</h2>
+<p class="txt">Fixed costs stay the same however many trips there are, so as trips grow they shrink to almost nothing per trip. The margin then levels off at a ceiling set only by the fee and the per-trip costs:</p>
+<ol class="wk"><li>Pre-tax margin ceiling = 100% − growth share − (cost per trip ÷ fee)</li><li>After-tax margin ceiling = pre-tax ceiling × (1 − 16.5%)</li><li id="ceil"></li></ol>
+<p class="note">The model keeps fixed costs flat at every volume. At very large volumes a real company would need a bigger team and office, so raise “Fixed costs a month” under Cost and deal assumptions when testing big numbers. Forecast model, not results; stake shown before dilution.</p>
+</div>
+</section>
+<script>
+{
+const D=365,MKT=530000,LO=100,HI=MKT;
+const main=[
+{id:'fee',label:'Average fee per trip',min:3,max:30,step:0.5,v:10,pre:'HK$',suf:'',hint:'Set per job; bigger jobs pay more'},
+{id:'mult',label:'Valuation multiple',min:1,max:40,step:1,v:10,pre:'',suf:'x profit',hint:'Uber trades near 15x profit, Grab near 27x'},
+{id:'pay',label:'Profit paid as dividends',min:0,max:100,step:5,v:40,pre:'',suf:'%',hint:'The rest stays in the company to grow'}];
+const more=[
+{id:'fixed',label:'Fixed costs a month',min:30000,max:2000000,step:10000,v:80000,pre:'HK$',suf:'',hint:'Team, tech base, office, admin'},
+{id:'per',label:'Running cost per trip',min:0.1,max:5,step:0.1,v:0.7,pre:'HK$',suf:'',hint:'Maps, cloud, voice AI, SMS'},
+{id:'grow',label:'Growth and operations spend',min:0,max:60,step:1,v:14,pre:'',suf:'% of revenue',hint:'Marketing, driver incentives, support'},
+{id:'stakep',label:'Investor’s stake',min:1,max:60,step:1,v:20,pre:'',suf:'%',hint:'Angel round: 20%'},
+{id:'inv',label:'Amount invested',min:100000,max:20000000,step:100000,v:1200000,pre:'HK$',suf:'',hint:'Angel round: HK$1.2M'}];
+const all=[...main,...more];
+let saved={};try{saved=JSON.parse(localStorage.getItem('callcar-calc3')||'{}')}catch(e){}
+const vals={};
+const row=c=>{const v=saved[c.id]??c.v;vals[c.id]=v;return `<div class="ctl"><div class="top"><label for="${c.id}">${c.label}</label><span class="io">${c.pre?`<span class="u">${c.pre}</span>`:''}<input class="num" id="${c.id}-n" type="number" inputmode="decimal" min="${c.min}" max="${c.max}" step="any" value="${v}" aria-label="${c.label}, exact number">${c.suf?`<span class="u">${c.suf}</span>`:''}</span></div><input type="range" id="${c.id}" min="${c.min}" max="${c.max}" step="${c.step}" value="${v}" aria-label="${c.label}"><div class="hint">${c.hint}</div></div>`};
+const $=id=>document.getElementById(id);
+$('main').innerHTML=main.map(row).join('');$('more').innerHTML=more.map(row).join('');
+const K=Math.log(HI/LO);
+const nice=t=>{const s=t<1000?50:t<10000?100:t<100000?500:1000;return Math.min(HI,Math.max(LO,Math.round(t/s)*s))};
+const toTrips=p=>nice(LO*Math.exp(K*p/1000));
+const toPos=t=>Math.round(1000*Math.log(Math.max(LO,t)/LO)/K);
+let trips=saved.trips??10000;
+const hk=v=>{const a=Math.abs(v),s=v<0?'−':'';if(a>=1e9)return s+'HK$'+(a/1e9).toFixed(2)+'B';if(a>=1e6)return s+'HK$'+(a/1e6).toFixed(a>=1e8?0:1)+'M';if(a>=1e3)return s+'HK$'+Math.round(a/1e3)+'K';return s+'HK$'+Math.round(a)};
+const pct=v=>(v<1?v.toFixed(2):v<10?v.toFixed(1):Math.round(v))+'%';
+const n=v=>Math.round(v).toLocaleString('en-US');
+function slice(f){if(f>=0.9999)return '<circle cx="100" cy="100" r="96" fill="#FF8E7A"/>';if(f<=0)return '';const a=f*2*Math.PI-Math.PI/2,x=100+96*Math.cos(a),y=100+96*Math.sin(a);return `<path d="M100 100 L100 4 A96 96 0 ${f>0.5?1:0} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z" fill="#FF8E7A"/>`}
+function calc(){
+const x={trips};all.forEach(c=>{x[c.id]=vals[c.id];$(c.id).value=vals[c.id];if(document.activeElement!==$(c.id+'-n'))$(c.id+'-n').value=+vals[c.id].toFixed(2);$(c.id).style.setProperty('--p',((Math.min(c.max,Math.max(c.min,vals[c.id]))-c.min)/(c.max-c.min)*100)+'%')});
+$('trips').value=toPos(trips);$('trips').style.setProperty('--p',(toPos(trips)/10)+'%');if(document.activeElement!==$('tripsn'))$('tripsn').value=trips;
+const ty=trips*D,rev=ty*x.fee,fixed=x.fixed*12,perC=ty*x.per,grow=rev*x.grow/100;
+const pre=rev-fixed-perC-grow,tax=Math.max(0,pre)*0.165,net=pre-tax;
+const value=Math.max(0,net)*x.mult,st=x.stakep/100,stake=value*st,dv=Math.max(0,net)*x.pay/100*st,m=stake/x.inv;
+const f=trips/MKT;
+$('pie').innerHTML=`<circle cx="100" cy="100" r="96" fill="#33445F"/>${slice(f)}`;
+$('pc').textContent=pct(f*100);$('po').textContent=pct((1-f)*100);
+$('lgc').textContent=n(trips)+' trips a day';$('lgo').textContent=n(MKT-trips)+' trips a day';
+const unit=x.fee*(1-x.grow/100)-x.per,be=unit>0?Math.ceil(fixed/D/unit):null;
+$('stk-l').textContent=x.stakep+'%';$('stake').textContent=hk(stake);$('bk').textContent=x.stakep+'%';$('bs').textContent=hk(stake);$('bm').textContent=net>0?`${m>=10?Math.round(m):m.toFixed(1)}x · ${pct(f*100)} of trips`:'Not yet profitable';
+$('times').innerHTML=net>0?`<b>${m>=10?Math.round(m):m.toFixed(1)}x</b> the ${hk(x.inv)} invested`:'Not yet profitable at this volume';
+$('rev').textContent=hk(rev);$('net').textContent=hk(net);$('val').textContent=hk(value);$('div').textContent=hk(dv);
+$('be').innerHTML=be?`Covers all costs from about <b>${n(be)} trips a day</b>.`:'At this fee, each trip costs more than it earns.';
+const rows=[['Trips a day',n(trips),''],['Trips a year',n(ty),''],['Share of Hong Kong taxi trips',pct(f*100),''],['Revenue (fees)',hk(rev),'sum'],['Fixed costs',hk(-fixed),''],['Running cost per trip',hk(-perC),''],['Growth and operations',hk(-grow),''],['Pre-tax profit',hk(pre),'sum'],['Profit margin',rev?Math.round(pre/rev*100)+'%':'–',''],['Profits tax (16.5%)',hk(-tax),''],['After-tax profit',hk(net),'sum'],[`Company value (${x.mult}x profit)`,hk(value),''],[`Investor’s ${x.stakep}% stake`,hk(stake)+(net>0?` (${m>=10?Math.round(m):m.toFixed(1)}x ${hk(x.inv)})`:''),'hl'],[`Investor’s dividends (${x.pay}% paid out)`,hk(dv),''],['Break-even',be?'~'+n(be)+' trips a day':'Not at this fee','']];
+$('pl').innerHTML=rows.map(([a,b,c])=>`<tr class="${c}"><td>${a}</td><td>${b}</td></tr>`).join('');
+const pc=v=>rev>0?` <span class="pc">(${(v/rev*100).toFixed(1)}% of revenue)</span>`:'';
+const fee=x.fee%1?x.fee.toFixed(2):x.fee;
+$('worked').innerHTML=[
+`Trips a year = ${n(trips)} × 365 = <b>${n(ty)}</b>`,
+`Revenue = ${n(ty)} × HK$${fee} = <b>${hk(rev)}</b>`,
+`Fixed costs = HK$${n(x.fixed)} × 12 = <b>${hk(fixed)}</b>${pc(fixed)}`,
+`Running cost per trip = ${n(ty)} × HK$${x.per.toFixed(1)} = <b>${hk(perC)}</b>${pc(perC)}`,
+`Growth and operations = ${hk(rev)} × ${x.grow}% = <b>${hk(grow)}</b>${pc(grow)}`,
+`Pre-tax profit = ${hk(rev)} − ${hk(fixed)} − ${hk(perC)} − ${hk(grow)} = <b>${hk(pre)}</b>${pc(pre)}`,
+`Profits tax = ${pre>0?hk(pre)+' × 16.5%':'none in a loss year'} = <b>${hk(tax)}</b>`,
+`After-tax profit = ${hk(pre)} − ${hk(tax)} = <b>${hk(net)}</b>${pc(net)}`,
+`Company value = ${hk(Math.max(0,net))} × ${x.mult} = <b>${hk(value)}</b>`,
+`Investor’s stake = ${hk(value)} × ${x.stakep}% = <b>${hk(stake)}</b>`,
+`Investor’s dividends = ${hk(Math.max(0,net))} × ${x.pay}% × ${x.stakep}% = <b>${hk(dv)}</b>`
+].map(t=>`<li>${t}</li>`).join('');
+const cp=1-x.grow/100-x.per/x.fee;
+$('ceil').innerHTML=`With the numbers above: 100% − ${x.grow}% − (HK$${x.per.toFixed(1)} ÷ HK$${fee}) = <b>${(cp*100).toFixed(1)}%</b> before tax, <b>${(cp*83.5).toFixed(1)}%</b> after tax`;
+try{localStorage.setItem('callcar-calc3',JSON.stringify(x))}catch(e){}
+}
+all.forEach(c=>{
+$(c.id).addEventListener('input',e=>{vals[c.id]=parseFloat(e.target.value);calc()});
+$(c.id+'-n').addEventListener('input',e=>{const v=parseFloat(e.target.value);if(!isNaN(v)&&v>=c.min&&v<=c.max){vals[c.id]=v;calc()}});
+$(c.id+'-n').addEventListener('change',e=>{const v=parseFloat(e.target.value);if(!isNaN(v))vals[c.id]=Math.min(c.max,Math.max(c.min,v));e.target.value=+vals[c.id].toFixed(2);calc()});
+});
+$('trips').addEventListener('input',e=>{trips=toTrips(+e.target.value);calc()});
+$('tripsn').addEventListener('input',e=>{const v=parseInt(e.target.value,10);if(v>=LO&&v<=HI){trips=v;calc()}});
+$('tripsn').addEventListener('change',e=>{const v=parseInt(e.target.value,10);trips=isNaN(v)?trips:Math.min(HI,Math.max(LO,v));e.target.value=trips;calc()});
+calc();
+}
+</script>
+</body>
+</html>
